@@ -1,0 +1,77 @@
+services:
+  # Layanan Nginx untuk menyajikan aplikasi
+  nginx:
+    image: nginx:stable-alpine
+    container_name: kosan-rafif-nginx
+    ports:
+      - "8000:80"
+    volumes:
+      - .:/var/www/html
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf
+    depends_on:
+      - app
+      - postgres
+      - redis
+
+  # Layanan PHP-FPM untuk memproses skrip PHP
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: kosan-rafif-app
+    volumes:
+      - .:/var/www/html
+    ports:
+      - "5173:5173"
+    environment:
+      DB_CONNECTION: pgsql
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_DATABASE: kosan_rafif_db
+      DB_USERNAME: postgres
+      DB_PASSWORD: postgres
+      REDIS_HOST: redis
+      REDIS_PASSWORD: null
+      REDIS_PORT: 6379
+
+  # Layanan PostgreSQL untuk database
+  postgres:
+    image: postgres:17.5-alpine
+    container_name: kosan-rafif-postgres
+    restart: unless-stopped
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    environment:
+      POSTGRES_DB: kosan_rafif_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+
+  # Layanan Redis untuk cache dan queue
+  redis:
+    image: redis:alpine
+    container_name: kosan-rafif-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+      
+  # Layanan pgAdmin untuk mengelola database
+  pgadmin:
+    image: dpage/pgadmin4
+    container_name: kosan-rafif-pgadmin
+    restart: unless-stopped
+    ports:
+      - "5050:80"
+    environment:
+      PGADMIN_DEFAULT_EMAIL: "dami@example.com"
+      PGADMIN_DEFAULT_PASSWORD: "dami1234"
+    volumes:
+      - pgadmin_data:/var/lib/pgadmin
+    depends_on:
+      - postgres
+
+# Volume untuk data persisten
+volumes:
+  postgres_data:
+  pgadmin_data:
